@@ -1,0 +1,42 @@
+name: Compilar LiveReel (IPA sin firmar)
+
+# Compila la app en un Mac en la nube de GitHub, sin necesidad de tener Mac.
+# El IPA resultante se firma al instalarlo (AltStore/Sideloadly con tu
+# cuenta gratuita de Apple, o TestFlight con cuenta de desarrollador).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Compilar para iPhone (sin firmar)
+        run: |
+          xcodebuild build \
+            -project LiveReel.xcodeproj \
+            -scheme LiveReel \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Empaquetar como IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/LiveReel.app Payload/
+          zip -r LiveReel.ipa Payload
+
+      - name: Guardar el IPA para descargarlo
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveReel-IPA
+          path: LiveReel.ipa
+          retention-days: 14
